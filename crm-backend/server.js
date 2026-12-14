@@ -9,6 +9,7 @@ import leadRoutes from './routes/leads.js';
 import salesRecordRoutes from './routes/salesRecords.js';
 import billingRoutes from './routes/billings.js';
 import clientRoutes from './routes/clients.js';
+import cashFlowRoutes from './routes/cashFlows.js';
 import { ensureTables } from './config/initTables.js';
 
 dotenv.config();
@@ -56,6 +57,7 @@ app.use('/api/leads', leadRoutes);
 app.use('/api/client-journeys', salesRecordRoutes);
 app.use('/api/billings', billingRoutes);
 app.use('/api/clients', clientRoutes);
+app.use('/api/cash-flows', cashFlowRoutes);
 
 app.use(express.static(frontendDistPath));
 

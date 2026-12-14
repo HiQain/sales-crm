@@ -10,6 +10,7 @@ import AdminLeadsPage from './pages/admin/LeadsPage';
 import SalesRecordsPage from './pages/admin/SalesRecordsPage';
 import BillingsPage from './pages/admin/BillingsPage';
 import UsersPage from './pages/admin/UsersPage';
+import CashFlowPage from './pages/admin/CashFlowPage';
 
 // Employee Pages
 import MyLeadsPage from './pages/employee/MyLeadsPage';
@@ -31,6 +32,7 @@ export default function App() {
               <Route path="leads" element={<AdminLeadsPage />} />
               <Route path="client-journeys" element={<SalesRecordsPage />} />
               <Route path="billings" element={<BillingsPage />} />
+              <Route path="cash-flow" element={<CashFlowPage />} />
               <Route path="users" element={<UsersPage />} />
             </Route>
           </Route>

@@ -6,6 +6,7 @@ import {
   User as UserIcon,
   Briefcase,
   CreditCard,
+  Wallet,
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
@@ -33,6 +34,7 @@ export default function Sidebar({ role }: SidebarProps) {
     { to: '/admin/leads', icon: Table, label: 'Leads' },
     { to: '/admin/client-journeys', icon: Briefcase, label: 'Client Journey' },
     { to: '/admin/billings', icon: CreditCard, label: 'Billings' },
+    { to: '/admin/cash-flow', icon: Wallet, label: 'Cash Flow' },
     { to: '/admin/users', icon: Users, label: 'Users' },
   ];
 

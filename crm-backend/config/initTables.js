@@ -524,6 +524,38 @@ export const ensureTables = async () => {
     }
   }
 
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS cash_flows (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      entry_date DATE NULL,
+      debit DECIMAL(14, 2) NOT NULL DEFAULT 0,
+      credit DECIMAL(14, 2) NOT NULL DEFAULT 0,
+      notes TEXT NULL,
+      platform VARCHAR(255) NOT NULL DEFAULT '',
+      payment_method VARCHAR(255) NOT NULL DEFAULT '',
+      company VARCHAR(255) NOT NULL DEFAULT '',
+      usd DECIMAL(14, 2) NOT NULL DEFAULT 0,
+      rate DECIMAL(14, 4) NOT NULL DEFAULT 0,
+      created_by INT NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_cash_flows_company_date (company_id, entry_date)
+    )
+  `);
+
+  // Dropdown options admins add themselves on the Cash Flow page (the built-in ones live in the frontend).
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS cash_flow_options (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      field VARCHAR(50) NOT NULL,
+      value VARCHAR(255) NOT NULL,
+      created_by INT NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_cash_flow_option (field, value)
+    )
+  `);
+
   // Link any rows that are not yet attached to a client (existing data on first run).
   await backfillClientLinks(db);
 };
