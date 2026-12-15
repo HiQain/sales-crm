@@ -35,11 +35,14 @@ interface CashFlow {
   company: string;
   usd: number;
   rate: number;
+  // Typed-in values; null means the page calculates them.
+  balance: number | null;
+  pkr: number | null;
   created_at?: string;
 }
 
-// balance and pkr are worked out on the page, never stored.
-type GridCashFlow = CashFlow & { balance: number; pkr: number; __isDraft?: boolean };
+// In the grid, balance and pkr hold what is shown: the typed-in value, or else the calculated one.
+type GridCashFlow = Omit<CashFlow, 'balance' | 'pkr'> & { balance: number | null; pkr: number | null; __isDraft?: boolean };
 
 const gridTheme = themeQuartz.withParams({
   backgroundColor: 'rgba(255, 255, 255)',
@@ -152,14 +155,23 @@ const createEmptyRow = (): GridCashFlow => ({
 
 const sortKey = (row: CashFlow) => row.entry_date || (row.created_at ?? '').slice(0, 10) || '9999-12-31';
 
-// Ledger order (oldest first) with a running balance: previous balance + credit - debit.
+// Ledger order (oldest first). Balance runs on from the row above (+ credit - debit) unless a value
+// was typed in, and the rows below carry on from that typed value. PKR is USD x Rate unless typed in.
 const withDerivedValues = (rows: CashFlow[]): GridCashFlow[] => {
   const sorted = [...rows].sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || a.id - b.id);
   let balance = 0;
   return sorted.map((row) => {
-    balance += toNumber(row.credit) - toNumber(row.debit);
-    return { ...row, balance, pkr: toNumber(row.usd) * toNumber(row.rate) };
+    balance = row.balance ?? balance + toNumber(row.credit) - toNumber(row.debit);
+    return { ...row, balance, pkr: row.pkr ?? toNumber(row.usd) * toNumber(row.rate) };
   });
+};
+
+// Empty cell -> null, so clearing Balance or PKR goes back to the calculated value.
+const optionalNumberParser = (params: ValueParserParams) => {
+  const text = String(params.newValue ?? '').replace(/,/g, '').trim();
+  if (text === '') return null;
+  const value = Number(text);
+  return Number.isNaN(value) ? params.oldValue : value;
 };
 
 const formatAmount = (params: ValueFormatterParams) => {
@@ -279,6 +291,9 @@ export default function CashFlowPage() {
         headerName: 'Date',
         minWidth: 100,
         editable: true,
+        // Say outright that this column holds 'YYYY-MM-DD' strings. Otherwise the grid guesses from the
+        // first row, and when that row has no date it guesses "text" and the date editor crashes the page.
+        cellDataType: 'dateString',
         filter: 'agDateColumnFilter',
         cellEditor: 'agDateStringCellEditor',
         valueFormatter: (params) => formatDateDisplay(params.value),
@@ -289,6 +304,8 @@ export default function CashFlowPage() {
         field: 'balance',
         headerName: 'Balance',
         minWidth: 100,
+        editable: true,
+        valueParser: optionalNumberParser,
         filter: 'agNumberColumnFilter',
         valueFormatter: formatAmount,
         cellStyle: { ...dividerStyle, textAlign: 'right', fontWeight: 600 },
@@ -303,6 +320,8 @@ export default function CashFlowPage() {
         field: 'pkr',
         headerName: 'PKR',
         minWidth: 110,
+        editable: true,
+        valueParser: optionalNumberParser,
         filter: 'agNumberColumnFilter',
         valueFormatter: formatAmount,
         cellStyle: { ...dividerStyle, textAlign: 'right' },
@@ -376,8 +395,13 @@ export default function CashFlowPage() {
 
       setDraftRow(createEmptyRow());
       try {
-        const { id: _id, balance: _balance, pkr: _pkr, __isDraft: _draft, ...payload } = nextDraft;
-        const response = await apiClient.post('/cash-flows', payload);
+        const { id: _id, __isDraft: _draft, ...payload } = nextDraft;
+        // A Balance or PKR left at 0 in the new row means "calculate it", like a blank cell.
+        const response = await apiClient.post('/cash-flows', {
+          ...payload,
+          balance: payload.balance || null,
+          pkr: payload.pkr || null,
+        });
         setRows((prev) => [...prev, response.data as CashFlow]);
       } catch (error) {
         console.error('Create failed:', error);

@@ -544,6 +544,14 @@ export const ensureTables = async () => {
     )
   `);
 
+  // Balance and PKR are worked out on the page unless someone types a value in; NULL means "calculate".
+  for (const column of ['balance', 'pkr']) {
+    const [existing] = await db.execute(`SHOW COLUMNS FROM cash_flows LIKE '${column}'`);
+    if (existing.length === 0) {
+      await db.execute(`ALTER TABLE cash_flows ADD COLUMN \`${column}\` DECIMAL(16, 2) NULL DEFAULT NULL`);
+    }
+  }
+
   // Dropdown options admins add themselves on the Cash Flow page (the built-in ones live in the frontend).
   await db.execute(`
     CREATE TABLE IF NOT EXISTS cash_flow_options (

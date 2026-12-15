@@ -5,9 +5,18 @@ import { toDateOnly } from '../utils/date.js';
 const TEXT_FIELDS = ['notes', 'platform', 'payment_method', 'company'];
 const NUMBER_FIELDS = ['debit', 'credit', 'usd', 'rate'];
 
+// Typed-in values that replace the calculated Balance / PKR; null means "calculate it".
+const OVERRIDE_FIELDS = ['balance', 'pkr'];
+
 const toNumber = (value) => {
   const number = Number(value);
   return Number.isFinite(number) ? number : 0;
+};
+
+const toOptionalNumber = (value) => {
+  if (value == null || String(value).trim() === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
 };
 
 // Keeps only known columns and normalizes their values, so the SET clause is never built from user input.
@@ -21,6 +30,9 @@ const pickCashFlowFields = (payload = {}) => {
   for (const field of TEXT_FIELDS) {
     if (field in payload) picked[field] = payload[field] == null ? '' : String(payload[field]);
   }
+  for (const field of OVERRIDE_FIELDS) {
+    if (field in payload) picked[field] = toOptionalNumber(payload[field]);
+  }
 
   return picked;
 };
@@ -32,6 +44,8 @@ const serializeCashFlow = (row) => ({
   credit: toNumber(row.credit),
   usd: toNumber(row.usd),
   rate: toNumber(row.rate),
+  balance: toOptionalNumber(row.balance),
+  pkr: toOptionalNumber(row.pkr),
   notes: row.notes ?? '',
 });
 
@@ -90,8 +104,8 @@ export const createCashFlow = async (req, res) => {
   try {
     const [result] = await db.execute(`
       INSERT INTO cash_flows
-      (company_id, entry_date, debit, credit, notes, platform, payment_method, company, usd, rate, created_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (company_id, entry_date, debit, credit, notes, platform, payment_method, company, usd, rate, balance, pkr, created_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       companyId,
       payload.entry_date ?? null,
@@ -103,6 +117,8 @@ export const createCashFlow = async (req, res) => {
       payload.company ?? '',
       payload.usd ?? 0,
       payload.rate ?? 0,
+      payload.balance ?? null,
+      payload.pkr ?? null,
       req.user.id,
     ]);
 
